@@ -1,0 +1,20 @@
+# Entorno virtual (no se sube a GitHub)
+.venv/
+venv/
+env/
+
+# Archivos que genera Python al ejecutar el programa
+__pycache__/
+*.pyc
+*.pyo
+
+# Datos reales de usuarios y gastos (no se suben: contienen información personal)
+usuarios.csv
+gastos.csv
+
+# Gráficos que se generan al usar el programa
+grafico_por_categoria.png
+grafico_por_mes.png
+
+# Carpetas que a veces crea Streamlit en la computadora local
+.streamlit/
