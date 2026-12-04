@@ -1,26 +1,17 @@
-# datos.py
-# Este archivo guarda y lee los gastos, hace los cálculos
-# y crea los gráficos.
-
 import csv
 import os
 import datetime
 
 import matplotlib
 
-# Si no hay pantalla (por ejemplo en algunos servidores),
-# usamos un modo que solo guarda la imagen y no intenta abrir una ventana.
 if os.environ.get("DISPLAY", "") == "":
     matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 
-# Los archivos se guardan en la misma carpeta que el programa.
 carpeta_del_programa = os.path.dirname(os.path.abspath(__file__))
 archivo_gastos = os.path.join(carpeta_del_programa, "gastos.csv")
 
-# Lista de categorías permitidas. El usuario elige de esta lista
-# para que los datos queden ordenados y se puedan graficar bien.
 categorias = [
     "Alimentación",
     "Transporte",
@@ -33,7 +24,6 @@ categorias = [
 
 
 def asegurar_archivo_gastos():
-    # Si el archivo de gastos no existe, lo crea con la fila de títulos.
     if not os.path.exists(archivo_gastos):
         archivo = open(archivo_gastos, "w", newline="", encoding="utf-8")
         escritor = csv.writer(archivo)
@@ -42,10 +32,6 @@ def asegurar_archivo_gastos():
 
 
 def limpiar_texto(texto):
-    # Saca espacios de los costados.
-    # Si el texto empieza con =, +, - o @, se los quitamos.
-    # Eso evita un problema de seguridad llamado "inyección CSV":
-    # si alguien abre el archivo en Excel, esas fórmulas podrían ejecutarse.
     if texto is None:
         return ""
     texto = str(texto).strip()
@@ -56,9 +42,6 @@ def limpiar_texto(texto):
 
 
 def validar_fecha(texto):
-    # Revisa que la fecha esté en formato AAAA-MM-DD.
-    # Si está bien, devuelve la fecha en ese mismo formato.
-    # Si no, devuelve None.
     texto = texto.strip()
     try:
         fecha = datetime.datetime.strptime(texto, "%Y-%m-%d")
@@ -68,9 +51,6 @@ def validar_fecha(texto):
 
 
 def validar_monto(texto):
-    # Revisa que el monto sea un número mayor que 0.
-    # Acepta coma o punto como decimal (1500,50 o 1500.50).
-    # Si está bien, devuelve el número. Si no, devuelve None.
     texto = texto.strip()
     texto = texto.replace(",", ".")
     try:
@@ -83,7 +63,6 @@ def validar_monto(texto):
 
 
 def categoria_valida(nombre_categoria):
-    # Devuelve True si la categoría está en la lista permitida.
     for categoria in categorias:
         if categoria == nombre_categoria:
             return True
@@ -91,22 +70,17 @@ def categoria_valida(nombre_categoria):
 
 
 def guardar_gasto(fecha, categoria, monto, descripcion, usuario):
-    # Agrega una fila nueva al archivo CSV de gastos.
     asegurar_archivo_gastos()
     descripcion = limpiar_texto(descripcion)
     if descripcion == "":
         descripcion = "Sin descripción"
     archivo = open(archivo_gastos, "a", newline="", encoding="utf-8")
     escritor = csv.writer(archivo)
-    # Guardamos el monto con 2 decimales, como se suele mostrar el dinero.
     escritor.writerow([fecha, categoria, "{:.2f}".format(monto), descripcion, usuario])
     archivo.close()
 
 
 def leer_gastos_de_usuario(usuario):
-    # Lee el CSV y devuelve solo los gastos de este usuario.
-    # Cada gasto es un diccionario con fecha, categoria, monto, descripcion y usuario.
-    # Así un usuario no puede ver los gastos de otro.
     asegurar_archivo_gastos()
     gastos = []
     archivo = open(archivo_gastos, "r", newline="", encoding="utf-8")
@@ -126,7 +100,6 @@ def leer_gastos_de_usuario(usuario):
 
 
 def calcular_total(gastos):
-    # Suma todos los montos de la lista de gastos.
     total = 0
     for gasto in gastos:
         total = total + gasto["monto"]
@@ -134,14 +107,12 @@ def calcular_total(gastos):
 
 
 def calcular_promedio(gastos):
-    # Promedio = total dividido la cantidad de gastos.
     if len(gastos) == 0:
         return 0
     return calcular_total(gastos) / len(gastos)
 
 
 def total_por_categoria(gastos):
-    # Devuelve un diccionario: clave = categoría, valor = suma de montos.
     totales = {}
     for categoria in categorias:
         totales[categoria] = 0
@@ -155,12 +126,10 @@ def total_por_categoria(gastos):
 
 
 def mes_de_fecha(fecha):
-    # De una fecha "2026-03-15" se queda con "2026-03" (año y mes).
     return fecha[0:7]
 
 
 def total_por_mes(gastos):
-    # Devuelve un diccionario: clave = año-mes (AAAA-MM), valor = suma.
     totales = {}
     for gasto in gastos:
         mes = mes_de_fecha(gasto["fecha"])
@@ -172,7 +141,6 @@ def total_por_mes(gastos):
 
 
 def meses_ordenados(totales_mensuales):
-    # Devuelve la lista de meses ordenados de más viejo a más nuevo.
     lista_meses = []
     for mes in totales_mensuales:
         lista_meses.append(mes)
@@ -181,9 +149,6 @@ def meses_ordenados(totales_mensuales):
 
 
 def armar_grafico_categorias(gastos):
-    # Crea un gráfico de barras con el total gastado en cada categoría.
-    # Devuelve la figura de matplotlib (para mostrarla en la pantalla)
-    # o None si no hay datos para graficar.
     if len(gastos) == 0:
         return None
     totales = total_por_categoria(gastos)
@@ -207,8 +172,6 @@ def armar_grafico_categorias(gastos):
 
 
 def armar_grafico_meses(gastos):
-    # Crea un gráfico de líneas con el total gastado en cada mes.
-    # Devuelve la figura de matplotlib, o None si no hay datos.
     if len(gastos) == 0:
         return None
     totales = total_por_mes(gastos)
@@ -231,8 +194,6 @@ def armar_grafico_meses(gastos):
 
 
 def guardar_grafico(figura, ruta):
-    # Guarda una figura ya armada como imagen PNG.
-    # Así el gráfico se puede ver en la página y también queda un archivo.
     if figura is None:
         return False
     figura.savefig(ruta, dpi=120)
@@ -240,10 +201,6 @@ def guardar_grafico(figura, ruta):
 
 
 def armar_fecha(meses_atras, dia, hoy):
-    # Arma una fecha a partir de "hace X meses" y un día del mes.
-    # Si ese día no existe (por ejemplo el 31 en febrero),
-    # usa el último día de ese mes.
-    # Si la fecha cae en el futuro, usa la fecha de hoy.
     mes = hoy.month - meses_atras
     anio = hoy.year
     while mes <= 0:
@@ -265,14 +222,8 @@ def armar_fecha(meses_atras, dia, hoy):
 
 
 def cargar_datos_ejemplo(usuario):
-    # Carga gastos de ejemplo de varios meses para este usuario.
-    # Están marcados como "DATO DE EJEMPLO" en la descripción
-    # para no confundirlos con gastos reales.
-    # Devuelve cuántos gastos se agregaron.
     hoy = datetime.date.today()
 
-    # Cada ítem es: meses atrás, día, categoría, monto, descripción corta.
-    # Hay datos de 5 meses para que la predicción de IA se pueda probar.
     base = [
         (4, 5, "Alimentación", 18200.00, "Supermercado"),
         (4, 12, "Transporte", 4500.00, "Carga de SUBE"),

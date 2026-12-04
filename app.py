@@ -1,7 +1,3 @@
-# app.py
-# Este es el archivo de la interfaz. Muestra pantallas, botones y formularios
-# usando Streamlit, y llama a las funciones de los otros archivos.
-
 import datetime
 import os
 
@@ -12,8 +8,6 @@ import seguridad
 import datos
 import ia
 
-# Esta línea tiene que ir primero, antes de otros comandos de Streamlit.
-# Arma el título de la pestaña del navegador y un diseño centrado.
 st.set_page_config(
     page_title="Control de gastos personales",
     page_icon="💰",
@@ -22,9 +16,6 @@ st.set_page_config(
 
 
 def iniciar_estado():
-    # session_state es una memoria que se conserva entre una interacción
-    # y la siguiente. Streamlit vuelve a ejecutar todo el archivo cada vez
-    # que se toca un botón, así que sin esto se olvidaría quién inició sesión.
     if "usuario" not in st.session_state:
         st.session_state.usuario = None
     if "intentos" not in st.session_state:
@@ -36,8 +27,6 @@ def iniciar_estado():
 
 
 def mostrar_login():
-    # Formulario de inicio de sesión. Si hay 3 intentos fallidos,
-    # se bloquea el ingreso en esta sesión.
     if st.session_state.login_bloqueado:
         st.error(
             "Se alcanzó el máximo de 3 intentos. Por seguridad, "
@@ -77,7 +66,6 @@ def mostrar_login():
 
 
 def mostrar_registro():
-    # Formulario para crear un usuario nuevo.
     st.subheader("Crear un usuario nuevo")
     with st.form("formulario_registro"):
         nombre = st.text_input(
@@ -103,7 +91,6 @@ def mostrar_registro():
 
 
 def pantalla_acceso():
-    # Primera pantalla: todavía no hay nadie logueado.
     st.title("Control de gastos personales")
     st.write(
         "Registrá tus gastos, mirá resúmenes y gráficos, "
@@ -119,7 +106,6 @@ def pantalla_acceso():
 
 
 def pagina_agregar(usuario):
-    # Formulario para cargar un gasto nuevo.
     st.header("Agregar un gasto")
     with st.form("formulario_gasto"):
         fecha = st.date_input(
@@ -172,7 +158,6 @@ def pagina_agregar(usuario):
 
 
 def pagina_gastos(usuario):
-    # Lista de los gastos de la persona que inició sesión.
     st.header("Mis gastos")
     gastos = datos.leer_gastos_de_usuario(usuario)
     if len(gastos) == 0:
@@ -193,7 +178,6 @@ def pagina_gastos(usuario):
 
 
 def pagina_resumen(usuario):
-    # Muestra total, promedio, categoría más alta, totales por categoría y por mes.
     st.header("Resumen de gastos")
     gastos = datos.leer_gastos_de_usuario(usuario)
     if len(gastos) == 0:
@@ -239,8 +223,6 @@ def pagina_resumen(usuario):
 
 
 def pagina_graficos(usuario):
-    # Muestra los dos gráficos de matplotlib en la página
-    # y también los guarda como archivos PNG.
     st.header("Gráficos")
     gastos = datos.leer_gastos_de_usuario(usuario)
     if len(gastos) == 0:
@@ -273,7 +255,6 @@ def pagina_graficos(usuario):
 
 
 def pagina_prediccion(usuario):
-    # Calcula y muestra la predicción del mes siguiente.
     st.header("Predicción del próximo mes (IA)")
     st.write(
         "Se usa una regresión lineal con los totales de cada mes "
@@ -333,7 +314,6 @@ def pagina_prediccion(usuario):
 
 
 def pagina_ejemplo(usuario):
-    # Carga gastos de demostración, claramente marcados.
     st.header("Cargar datos de ejemplo")
     st.write(
         "Se van a agregar gastos de demostración de varios meses, "
@@ -356,8 +336,6 @@ def pagina_ejemplo(usuario):
 
 
 def pantalla_principal():
-    # Pantalla que se ve después de iniciar sesión: menú a la izquierda
-    # y el contenido de la sección elegida a la derecha.
     usuario = st.session_state.usuario
     st.sidebar.title("Menú")
     st.sidebar.write("Usuario: **" + usuario + "**")
@@ -407,6 +385,4 @@ def main():
         pantalla_principal()
 
 
-# Streamlit ejecuta este archivo de arriba a abajo en cada interacción.
-# Llamamos a main() para arrancar la pantalla que corresponda.
 main()
