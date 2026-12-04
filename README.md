@@ -7,7 +7,7 @@ Aplicación web hecha en Python con Streamlit, para el Challenge de Tecnología 
 - **Programación:** interfaz en el navegador con formularios (`app.py`).
 - **Análisis de datos:** los gastos se guardan en un archivo CSV local (`gastos.csv`). Se calculan total, promedio y totales por categoría y por mes, y se muestran gráficos de matplotlib (`datos.py`).
 - **Inteligencia Artificial:** una regresión lineal (scikit-learn) predice el gasto del próximo mes a partir de los totales mensuales (`ia.py`). Necesita al menos 3 meses de datos.
-- **Ciberseguridad:** registro e inicio de sesión con contraseñas guardadas como hash con sal, validación de lo que se ingresa, máximo de 3 intentos fallidos y cada usuario ve solo sus propios gastos (`seguridad.py`).
+- **Ciberseguridad:** registro e inicio de sesión con contraseñas guardadas como hash (SHA-256), validación de lo que se ingresa, máximo de 3 intentos fallidos y cada usuario ve solo sus propios gastos (`seguridad.py`).
 - **Cloud y conectividad:** el código se versiona en este repositorio de GitHub.
 
 ## Cómo ejecutarlo
