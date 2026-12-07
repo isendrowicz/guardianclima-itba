@@ -1,13 +1,3 @@
-# main.py
-# GuardianClima ITBA - aplicación de consola.
-# Acá están los menús. La lógica está en los otros archivos:
-#   usuarios.py   -> registro, login y validación de contraseñas
-#   clima.py      -> consulta a OpenWeatherMap
-#   historial.py  -> historial_global.csv y estadísticas
-#   ia.py         -> consejo de vestimenta con IA (Gemini)
-#   claves.py     -> lectura de las API keys del archivo .env
-#   datos_grupo.py-> nombre del grupo e integrantes
-
 import claves
 import clima
 import datos_grupo
@@ -15,33 +5,20 @@ import historial
 import ia
 import usuarios
 
-
 def linea():
-    # Imprime una línea para separar partes de la pantalla
     print("=" * 50)
 
-
 def pedir_texto(mensaje):
-    # Pide un texto por teclado y le saca los espacios de los costados
     return input(mensaje).strip()
 
-
 def pedir_opcion(mensaje, opciones_validas):
-    # Pide una opción hasta que la persona escriba una válida
     while True:
         eleccion = pedir_texto(mensaje)
         if eleccion in opciones_validas:
             return eleccion
         print("Opción no válida. Elegí una de las opciones del menú.")
 
-
-# ---------------------------------------------------------------
-# MENÚ DE ACCESO
-# ---------------------------------------------------------------
-
 def iniciar_sesion():
-    # Pide usuario y contraseña. Devuelve el nombre de usuario si el login
-    # sale bien, o None si la persona decide volver al Menú de Acceso.
     print("\n--- Iniciar sesión ---")
     while True:
         nombre = pedir_texto("Nombre de usuario: ")
@@ -59,14 +36,10 @@ def iniciar_sesion():
         if eleccion == "2":
             return None
 
-
 def registrar_usuario():
-    # Registra un usuario nuevo. Devuelve el nombre si se registró bien
-    # (así entra directo al Menú Principal) o None si se cancela.
     print("\n--- Registrar nuevo usuario ---")
     print("(Si querés volver al menú, dejá el campo vacío y apretá Enter)")
 
-    # Primero pedimos el nombre de usuario, hasta que sea válido y no exista
     while True:
         nombre = pedir_texto("Nuevo nombre de usuario: ")
         if nombre == "":
@@ -78,7 +51,6 @@ def registrar_usuario():
         else:
             break
 
-    # Después pedimos la contraseña, hasta que cumpla las reglas
     print("\nLa contraseña debe tener: 8 caracteres o más, una mayúscula,")
     print("una minúscula, un número y un carácter especial (por ejemplo ! @ # $ %).")
     while True:
@@ -98,10 +70,7 @@ def registrar_usuario():
     print("No se pudo completar el registro. Intentá de nuevo más tarde.")
     return None
 
-
 def menu_acceso():
-    # Muestra el menú de acceso. Devuelve el usuario logueado,
-    # o None si la persona elige salir de la aplicación.
     while True:
         linea()
         print("   GUARDIANCLIMA ITBA - Menú de Acceso")
@@ -122,13 +91,7 @@ def menu_acceso():
         else:
             return None
 
-
-# ---------------------------------------------------------------
-# MENÚ PRINCIPAL
-# ---------------------------------------------------------------
-
 def mostrar_clima(datos):
-    # Muestra los datos del clima de forma clara
     ciudad = datos["ciudad"]
     if datos["pais"] != "":
         ciudad = ciudad + ", " + datos["pais"]
@@ -139,10 +102,7 @@ def mostrar_clima(datos):
     print(f"Humedad:            {datos['humedad']} %")
     print(f"Viento:             {datos['viento_kmh']} km/h")
 
-
 def consultar_clima(usuario):
-    # Opción 1: pide una ciudad, consulta la API y guarda la consulta.
-    # Devuelve los datos del clima (o None si no se pudo consultar).
     print("\n--- Consultar clima actual ---")
     ciudad = pedir_texto("Nombre de la ciudad: ")
     if ciudad == "":
@@ -162,9 +122,7 @@ def consultar_clima(usuario):
         print("\nLa consulta se guardó en historial_global.csv.")
     return datos
 
-
 def ver_historial_personal(usuario):
-    # Opción 2: muestra las consultas del usuario para una ciudad
     print("\n--- Mi historial por ciudad ---")
     ciudad = pedir_texto("Ciudad a buscar: ")
     if ciudad == "":
@@ -183,7 +141,6 @@ def ver_historial_personal(usuario):
     print(f"{'Fecha':<12}{'Hora':<10}{'Temp (°C)':<11}{'Condición':<25}{'Hum (%)':<9}{'Viento (km/h)'}")
     print("-" * 80)
     for fila in filas:
-        # La fecha y la hora vienen juntas ("2026-12-06 15:30:45"): las separamos
         partes = fila[2].split(" ")
         fecha = partes[0]
         hora = ""
@@ -191,9 +148,7 @@ def ver_historial_personal(usuario):
             hora = partes[1]
         print(f"{fecha:<12}{hora:<10}{fila[3]:<11}{fila[4]:<25}{fila[5]:<9}{fila[6]}")
 
-
 def ver_estadisticas():
-    # Opción 3: estadísticas de todos los usuarios
     print("\n--- Estadísticas globales de uso ---")
     resultado = historial.calcular_estadisticas()
     if resultado is None:
@@ -212,10 +167,7 @@ def ver_estadisticas():
     print("los gráficos en Excel. Está en esta carpeta:")
     print(historial.ARCHIVO_HISTORIAL)
 
-
 def fila_a_datos(fila):
-    # Convierte una fila del historial en un diccionario como el del clima.
-    # En el CSV no se guarda la sensación térmica, por eso queda en None.
     datos = {
         "ciudad": fila[1],
         "pais": "",
@@ -227,10 +179,7 @@ def fila_a_datos(fila):
     }
     return datos
 
-
 def elegir_consulta_del_historial(usuario):
-    # Deja elegir una de las últimas consultas del usuario.
-    # Devuelve los datos elegidos o None.
     filas = historial.ultimas_consultas_de_usuario(usuario, 10)
     if len(filas) == 0:
         print("Todavía no tenés consultas guardadas en tu historial.")
@@ -246,10 +195,7 @@ def elegir_consulta_del_historial(usuario):
     eleccion = pedir_opcion("Elegí el número de la consulta: ", opciones)
     return fila_a_datos(filas[int(eleccion) - 1])
 
-
 def consejo_ia(usuario, ultima_consulta):
-    # Opción 4: consejo de vestimenta con IA.
-    # Devuelve la última consulta (por si se hizo una nueva).
     print("\n--- Consejo IA: ¿Cómo me visto hoy? ---")
     datos = ultima_consulta
 
@@ -279,9 +225,7 @@ def consejo_ia(usuario, ultima_consulta):
     print(consejo)
     return ultima_consulta
 
-
 def acerca_de():
-    # Opción 5: información sobre la aplicación
     linea()
     print("   ACERCA DE GUARDIANCLIMA ITBA")
     linea()
@@ -336,10 +280,7 @@ def acerca_de():
     print("  corto. Si la IA falla, la app avisa y sigue funcionando.")
     print("- Las API keys se leen del archivo .env y no están en el código.")
 
-
 def menu_principal(usuario):
-    # Menú que se ve después de iniciar sesión.
-    # "ultima_consulta" guarda el último clima consultado en esta sesión.
     ultima_consulta = None
     while True:
         print()
@@ -354,7 +295,6 @@ def menu_principal(usuario):
         print("6. Cerrar sesión")
         eleccion = pedir_opcion("Elegí una opción: ", ["1", "2", "3", "4", "5", "6"])
 
-        # Si algo falla de forma inesperada, mostramos el error y seguimos
         try:
             if eleccion == "1":
                 datos = consultar_clima(usuario)
@@ -372,15 +312,12 @@ def menu_principal(usuario):
                 print("\nSesión cerrada. ¡Hasta pronto!")
                 return
         except (KeyboardInterrupt, EOFError):
-            # Ctrl+C o fin de entrada: lo dejamos pasar para salir del programa
             raise
         except Exception as error:
             print(f"\nOcurrió un error inesperado: {error}")
             print("Volvemos al menú.")
 
-
 def main():
-    # Programa principal: carga las claves y repite Acceso -> Menú Principal
     claves.cargar_env()
     usuarios.asegurar_archivo_usuarios()
     historial.asegurar_archivo_historial()
@@ -392,8 +329,6 @@ def main():
             return
         menu_principal(usuario)
 
-
-# Esto hace que main() se ejecute solo cuando corremos "python main.py"
 if __name__ == "__main__":
     try:
         main()
