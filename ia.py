@@ -1,96 +1,76 @@
-from sklearn.linear_model import LinearRegression
-import matplotlib.pyplot as plt
+# ia.py
+# Pide un consejo de vestimenta a la IA de Google (Gemini) usando el SDK
+# nuevo "google-genai".
 
-import datos
+# Si la librería no está instalada, avisamos en vez de romper la app
+try:
+    from google import genai
+    from google.genai import types
+except ImportError:
+    genai = None
+    types = None
 
+# Modelo gratuito vigente (verificado en https://ai.google.dev/gemini-api/docs/pricing).
+# Si el primero falla, se prueba con el segundo.
+MODELOS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 
-def predecir_proximo_mes(gastos):
-    totales = datos.total_por_mes(gastos)
-    meses = datos.meses_ordenados(totales)
-
-    if len(meses) < 3:
-        return {
-            "ok": False,
-            "mensaje": "La predicción necesita gastos de al menos 3 meses distintos. Ahora hay " + str(len(meses)) + ". Podés cargar datos de ejemplo o agregar gastos de más meses.",
-        }
-
-    valores_x = []
-    valores_y = []
-    numero = 0
-    for mes in meses:
-        valores_x.append([numero])
-        valores_y.append(totales[mes])
-        numero = numero + 1
-
-    modelo = LinearRegression()
-    modelo.fit(valores_x, valores_y)
-
-    proximo = modelo.predict([[numero]])
-    prediccion = proximo[0]
-
-    if prediccion < 0:
-        prediccion = 0
-
-    pendiente = modelo.coef_[0]
-    origen = modelo.intercept_
-
-    return {
-        "ok": True,
-        "prediccion": prediccion,
-        "cantidad_meses": len(meses),
-        "meses": meses,
-        "totales": totales,
-        "pendiente": pendiente,
-        "origen": origen,
-    }
+MENSAJE_ERROR = "No se pudo generar el consejo con IA en este momento."
 
 
-def armar_grafico_prediccion(resultado):
-    if resultado is None:
-        return None
-    if not resultado["ok"]:
-        return None
+def armar_prompt(datos):
+    # Arma el texto (prompt) que le mandamos a la IA con los datos del clima.
+    # "datos" es un diccionario con ciudad, temperatura, sensacion (puede ser None),
+    # condicion, humedad y viento_kmh.
+    prompt = "Sos un asistente que da consejos de vestimenta. "
+    prompt = prompt + "Con estos datos del clima actual, decime cómo vestirme hoy. "
+    prompt = prompt + f"Ciudad: {datos['ciudad']}. "
+    prompt = prompt + f"Temperatura: {datos['temperatura']} °C. "
+    if datos["sensacion"] is not None:
+        prompt = prompt + f"Sensación térmica: {datos['sensacion']} °C. "
+    prompt = prompt + f"Condición: {datos['condicion']}. "
+    prompt = prompt + f"Viento: {datos['viento_kmh']} km/h. "
+    prompt = prompt + f"Humedad: {datos['humedad']}%. "
+    prompt = prompt + "Respondé en español, en un máximo de 4 oraciones, con un tono amable. "
+    prompt = prompt + "Sé práctico: nombrá prendas concretas y avisá si conviene llevar "
+    prompt = prompt + "paraguas, campera o protector solar. No uses viñetas ni formato especial."
+    return prompt
 
-    meses = resultado["meses"]
-    x_reales = []
-    y_reales = []
-    numero = 0
-    for mes in meses:
-        x_reales.append(numero)
-        y_reales.append(resultado["totales"][mes])
-        numero = numero + 1
 
-    x_linea = []
-    y_linea = []
-    posicion = 0
-    while posicion <= len(meses):
-        valor = resultado["origen"] + resultado["pendiente"] * posicion
-        if valor < 0:
-            valor = 0
-        x_linea.append(posicion)
-        y_linea.append(valor)
-        posicion = posicion + 1
+def obtener_consejo(api_key, datos):
+    # Devuelve el consejo (texto). Si la IA falla, muestra el error y devuelve
+    # un mensaje claro, para que la app siga funcionando.
+    if genai is None:
+        print(MENSAJE_ERROR)
+        print("Detalle: falta instalar google-genai. Usá: pip install -r requirements.txt")
+        return MENSAJE_ERROR
 
-    etiquetas = []
-    for mes in meses:
-        etiquetas.append(mes)
-    etiquetas.append("Próximo")
+    prompt = armar_prompt(datos)
+    ultimo_error = ""
 
-    figura = plt.figure(figsize=(9, 5))
-    plt.plot(x_reales, y_reales, marker="o", color="#2E86AB", label="Gasto real")
-    plt.plot(
-        x_linea,
-        y_linea,
-        marker="o",
-        linestyle="--",
-        color="#C73E1D",
-        label="Tendencia y predicción",
-    )
-    plt.xticks(x_linea, etiquetas, rotation=30, ha="right")
-    plt.title("Tendencia de gasto y predicción del próximo mes")
-    plt.xlabel("Mes")
-    plt.ylabel("Monto ($)")
-    plt.legend()
-    plt.grid(True, linestyle="--", alpha=0.4)
-    figura.tight_layout()
-    return figura
+    # Probamos cada modelo de la lista hasta que uno funcione
+    for modelo in MODELOS:
+        try:
+            # timeout=30000 -> espera como máximo 30 segundos (viene en milisegundos)
+            cliente = genai.Client(
+                api_key=api_key,
+                http_options=types.HttpOptions(timeout=30000),
+            )
+            respuesta = cliente.models.generate_content(
+                model=modelo,
+                contents=prompt,
+            )
+            texto = respuesta.text
+            if texto is not None and texto.strip() != "":
+                return texto.strip()
+            ultimo_error = "la IA devolvió una respuesta vacía"
+        except Exception as error:
+            # Capturamos cualquier error (cuota, modelo, conexión, key inválida...)
+            ultimo_error = str(error)
+
+    # Si llegamos acá, ningún modelo funcionó
+    print(f"{MENSAJE_ERROR} Detalle: {ultimo_error}")
+    if "429" in ultimo_error or "RESOURCE_EXHAUSTED" in ultimo_error:
+        print("Parece que se agotó la cuota gratuita. Esperá un rato o probá con otra cuenta.")
+    elif "401" in ultimo_error or "403" in ultimo_error or "API key" in ultimo_error:
+        print("Revisá que GEMINI_API_KEY en el archivo .env sea correcta.")
+    return MENSAJE_ERROR
