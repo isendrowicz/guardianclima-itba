@@ -1,5 +1,7 @@
 NOMBRE_GRUPO = "[NOMBRE DEL GRUPO]"
 
 INTEGRANTES = [
-    "[INTEGRANTES]",
+    "Benicio Salazar",
+    "Cesar Alexis Puladas",
+    "Iair Sendrowicz",
 ]
