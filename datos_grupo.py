@@ -4,4 +4,5 @@ INTEGRANTES = [
     "Benicio Salazar",
     "Cesar Alexis Puladas",
     "Iair Sendrowicz",
+    "Pedro Campos",
 ]
